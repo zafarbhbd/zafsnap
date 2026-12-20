@@ -224,8 +224,38 @@ detectBtn.addEventListener("click", async function () {
         if (!bestPolygon) {
 
             detectionStatus.textContent =
-                "Document edges not detected. Try better lighting and keep all four corners visible.";
-
+                "Document boundary not found. Make sure the entire document is visible and try again.";
+        
+            return;
+        }
+        
+        // Check whether detected corners are too close to image edges
+        const marginX = source.cols * 0.015;
+        const marginY = source.rows * 0.015;
+        
+        let touchesImageEdge = false;
+        
+        for (let i = 0; i < 4; i++) {
+        
+            const x = bestPolygon.data32S[i * 2];
+            const y = bestPolygon.data32S[i * 2 + 1];
+        
+            if (
+                x < marginX ||
+                x > source.cols - marginX ||
+                y < marginY ||
+                y > source.rows - marginY
+            ) {
+                touchesImageEdge = true;
+                break;
+            }
+        }
+        
+        if (touchesImageEdge) {
+        
+            detectionStatus.textContent =
+                "Document may be cut off. Please retake the photo with all four corners visible.";
+        
             return;
         }
 
