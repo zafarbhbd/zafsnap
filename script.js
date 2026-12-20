@@ -141,7 +141,7 @@ detectBtn.addEventListener("click", async function () {
 
             const contour = contours.get(i);
             const perimeter = cv.arcLength(contour, true);
-            const approx = new cv.Mat();
+            let approx = new cv.Mat();
 
             cv.approxPolyDP(
                 contour,
