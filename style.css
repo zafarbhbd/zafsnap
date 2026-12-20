@@ -92,7 +92,8 @@ body {
     overflow: hidden;
 }
 
-#previewImage {
+#previewImage,
+#detectCanvas {
     display: none;
     max-width: 100%;
     max-height: 100%;
@@ -100,6 +101,13 @@ body {
     height: auto;
     object-fit: contain;
     object-position: center;
+}
+#previewImage {
+    border-radius: 5px;
+}
+
+#detectCanvas {
+    flex-shrink: 1;
 }
 
 footer {
@@ -110,14 +118,6 @@ footer {
 }
 
 @media (max-width: 480px) {
-    .scan-options {
-        flex-direction: column;
-    }
-
-    .scan-options button {
-        width: 100%;
-    }
-
     .preview-box {
         height: 400px;
     }
@@ -133,18 +133,11 @@ footer {
     cursor: not-allowed;
 }
 
-#detectCanvas {
-    display: none;
-    max-width: 100%;
-    max-height: 100%;
-    width: auto;
-    height: auto;
-    object-fit: contain;
-}
-
 #detectionStatus {
-    margin-top: 10px;
+    margin-top: 12px;
     text-align: center;
     color: #475569;
     font-size: 14px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
 }
