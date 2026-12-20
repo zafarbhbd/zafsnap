@@ -1,82 +1,92 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#2563eb">
-    <title>ZafSnap - Document Scanner</title>
-    <link rel="stylesheet" href="style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#155eef">
+  <meta name="description" content="ZafSnap is a simple document scanner that runs in your browser.">
+  <title>ZafSnap | Document Scanner</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icons/icon-192.png" type="image/png">
+  <link rel="stylesheet" href="./style.css">
 </head>
 <body>
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="ZafSnap home"><span class="brand-mark">Z</span><span>ZafSnap</span></a>
+    <span class="local-tag">Private · On-device processing</span>
+  </header>
 
-    <header class="header">
-        <h1>ZafSnap</h1>
-        <p>Professional Document Scanner</p>
-    </header>
+  <main class="app">
+    <section class="intro">
+      <p class="eyebrow">DOCUMENT SCANNER</p>
+      <h1>Scan documents clearly.</h1>
+      <p>Capture or upload a page, adjust it, then save one or more pages as a PDF.</p>
+    </section>
 
-    <main class="container">
-        <section class="welcome">
-            <h2>Scan Your Documents</h2>
-            <p>Turn your documents into clear, professional PDFs.</p>
-        </section>
+    <section class="panel">
+      <div class="toolbar primary-tools">
+        <label class="button primary" for="uploadInput">Upload image</label>
+        <label class="button secondary" for="cameraInput">Take a picture</label>
+        <input id="uploadInput" type="file" accept="image/*">
+        <input id="cameraInput" type="file" accept="image/*" capture="environment">
+        <button id="detectBtn" class="button secondary" disabled>Detect edges</button>
+        <button id="cropBtn" class="button secondary" disabled>Crop document</button>
+      </div>
 
-        <section class="scan-options">
-            <button class="scan-button" id="cameraBtn">
-                Open Camera
-            </button>
-        
-            <button class="upload-button" id="uploadBtn">
-                Upload Image
-            </button>
-        
-            <button class="detect-button" id="detectBtn" disabled>
-                Detect Document
-            </button>
-        </section>
-
-        <input
-            type="file"
-            id="cameraInput"
-            accept="image/*"
-            capture="environment"
-            hidden
-        >
-
-        <input
-            type="file"
-            id="uploadInput"
-            accept="image/*"
-            hidden
-        >
-
-
-        <section class="preview">
-            <h3>Document Preview</h3>
-        
-            <div class="preview-box" id="previewBox">
-        
-                <p id="previewMessage">
-                    Your scanned document will appear here.
-                </p>
-        
-                <img id="previewImage" alt="Document preview">
-        
-                <canvas id="detectCanvas"></canvas>
-        
+      <div class="workspace">
+        <div class="preview-area">
+          <div class="preview-heading">
+            <h2>Current page</h2>
+            <span id="imageInfo">No image selected</span>
+          </div>
+          <div id="previewBox" class="preview-box">
+            <div id="emptyState" class="empty-state">
+              <div class="empty-icon">▧</div>
+              <strong>Your document will appear here</strong>
+              <span>Use Upload image or Take a picture to begin.</span>
             </div>
-        
-            <p id="detectionStatus"></p>
-        
-        </section>
+            <img id="previewImage" alt="Selected document preview" hidden>
+            <canvas id="workCanvas" hidden></canvas>
+            <canvas id="detectCanvas" hidden></canvas>
+          </div>
+          <p id="status" class="status" role="status" aria-live="polite">Ready.</p>
+        </div>
 
-    </main>
+        <aside class="side-panel">
+          <h2>Adjust page</h2>
+          <p class="side-copy">Apply an output style to the current page.</p>
+          <div class="filter-list">
+            <button class="filter-button active" data-filter="original">Original</button>
+            <button class="filter-button" data-filter="color">Color enhance</button>
+            <button class="filter-button" data-filter="gray">Grayscale</button>
+            <button class="filter-button" data-filter="bw">Black &amp; white</button>
+          </div>
+          <div class="side-divider"></div>
+          <h2>PDF pages</h2>
+          <div class="page-count" id="pageCount">0 pages added</div>
+          <div class="page-nav">
+            <button id="prevPageBtn" class="button secondary small" disabled>Previous</button>
+            <button id="nextPageBtn" class="button secondary small" disabled>Next</button>
+          </div>
+          <div class="page-actions">
+            <button id="addPageBtn" class="button secondary" disabled>Add current page</button>
+            <button id="removePageBtn" class="button danger-outline" disabled>Remove page</button>
+          </div>
+          <button id="downloadPdfBtn" class="button success full" disabled>Download PDF</button>
+        </aside>
+      </div>
+    </section>
 
-    <footer>
-        <p>© 2026 ZafSnap</p>
-    </footer>
+    <section class="notice">
+      <strong>Privacy:</strong> Your images are processed in this browser. ZafSnap does not upload them to a server.
+      Camera capture depends on your browser and device permissions.
+    </section>
+  </main>
 
-    <script async src="https://docs.opencv.org/4.x/opencv.js"></script>
-    <script src="script.js"></script>
+  <footer>© <span id="year"></span> ZafSnap · Built for straightforward document scanning</footer>
+
+  <script async src="https://docs.opencv.org/4.x/opencv.js"></script>
+  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <script src="./script.js"></script>
 </body>
 </html>

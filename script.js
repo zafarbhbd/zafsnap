@@ -1,328 +1,352 @@
+(() => {
+  "use strict";
 
-const cameraBtn = document.getElementById("cameraBtn");
-const uploadBtn = document.getElementById("uploadBtn");
-const detectBtn = document.getElementById("detectBtn");
+  const $ = id => document.getElementById(id);
+  const uploadInput = $("uploadInput");
+  const cameraInput = $("cameraInput");
+  const previewImage = $("previewImage");
+  const emptyState = $("emptyState");
+  const workCanvas = $("workCanvas");
+  const detectCanvas = $("detectCanvas");
+  const statusEl = $("status");
+  const imageInfo = $("imageInfo");
+  const detectBtn = $("detectBtn");
+  const cropBtn = $("cropBtn");
+  const addPageBtn = $("addPageBtn");
+  const prevPageBtn = $("prevPageBtn");
+  const nextPageBtn = $("nextPageBtn");
+  const removePageBtn = $("removePageBtn");
+  const downloadPdfBtn = $("downloadPdfBtn");
+  const pageCount = $("pageCount");
 
-const cameraInput = document.getElementById("cameraInput");
-const uploadInput = document.getElementById("uploadInput");
+  let sourceImage = null;
+  let detectedCorners = null;
+  let currentCanvas = null;
+  let baseCanvas = null;
+  let pages = [];
+  let pageIndex = -1;
+  let activeFilter = "original";
+  let cvReady = false;
 
-const previewImage = document.getElementById("previewImage");
-const previewMessage = document.getElementById("previewMessage");
-const detectCanvas = document.getElementById("detectCanvas");
-const detectionStatus = document.getElementById("detectionStatus");
+  $("year").textContent = new Date().getFullYear();
 
-let currentImageURL = null;
-
-// Open camera
-cameraBtn.addEventListener("click", function () {
-    cameraInput.click();
-});
-
-// Open image upload
-uploadBtn.addEventListener("click", function () {
-    uploadInput.click();
-});
-
-// Display selected image
-function displayImage(file) {
-    if (!file) return;
-
-    if (!file.type.startsWith("image/")) {
-        alert("Please select a valid image.");
-        return;
+  function status(message) { statusEl.textContent = message; }
+  function showCanvas(canvas) {
+    previewImage.hidden = true;
+    emptyState.hidden = true;
+    workCanvas.hidden = true;
+    detectCanvas.hidden = true;
+    canvas.hidden = false;
+  }
+  function fitCanvas(canvas, maxSide = 2200) {
+    const scale = Math.min(1, maxSide / Math.max(canvas.width, canvas.height));
+    if (scale < 1) {
+      const out = document.createElement("canvas");
+      out.width = Math.round(canvas.width * scale);
+      out.height = Math.round(canvas.height * scale);
+      out.getContext("2d").drawImage(canvas, 0, 0, out.width, out.height);
+      return out;
     }
-
-    if (currentImageURL) {
-        URL.revokeObjectURL(currentImageURL);
+    return canvas;
+  }
+  function imageToCanvas(img) {
+    const canvas = document.createElement("canvas");
+    const scale = Math.min(1, 3000 / Math.max(img.naturalWidth, img.naturalHeight));
+    canvas.width = Math.round(img.naturalWidth * scale);
+    canvas.height = Math.round(img.naturalHeight * scale);
+    canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+    return canvas;
+  }
+  function setCurrentCanvas(canvas, resetBase = true) {
+    currentCanvas = fitCanvas(canvas);
+    if (resetBase) {
+      baseCanvas = document.createElement("canvas");
+      baseCanvas.width = currentCanvas.width;
+      baseCanvas.height = currentCanvas.height;
+      baseCanvas.getContext("2d").drawImage(currentCanvas, 0, 0);
     }
+    workCanvas.width = currentCanvas.width;
+    workCanvas.height = currentCanvas.height;
+    workCanvas.getContext("2d").drawImage(currentCanvas, 0, 0);
+    showCanvas(workCanvas);
+    imageInfo.textContent = `${currentCanvas.width} × ${currentCanvas.height}px`;
+    updateControls();
+  }
+  function updateControls() {
+    const hasImage = !!currentCanvas;
+    detectBtn.disabled = !hasImage;
+    cropBtn.disabled = !hasImage || !detectedCorners;
+    addPageBtn.disabled = !hasImage;
+    prevPageBtn.disabled = pageIndex <= 0;
+    nextPageBtn.disabled = pageIndex < 0 || pageIndex >= pages.length - 1;
+    removePageBtn.disabled = pageIndex < 0 || !pages.length;
+    downloadPdfBtn.disabled = pages.length === 0;
+    pageCount.textContent = `${pages.length} ${pages.length === 1 ? "page" : "pages"} added`;
+  }
 
-    currentImageURL = URL.createObjectURL(file);
-
-    previewImage.onload = function () {
-        previewImage.style.display = "block";
-        detectCanvas.style.display = "none";
-        previewMessage.style.display = "none";
-
-        detectionStatus.textContent = "";
-        detectBtn.disabled = false;
+  function loadFile(file) {
+    if (!file || !file.type.startsWith("image/")) {
+      status("Please select a valid image file.");
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      sourceImage = img;
+      detectedCorners = null;
+      activeFilter = "original";
+      document.querySelectorAll(".filter-button").forEach(b => b.classList.toggle("active", b.dataset.filter === "original"));
+      setCurrentCanvas(imageToCanvas(img));
+      status("Image loaded. Detect document edges or apply a filter.");
+      URL.revokeObjectURL(url);
     };
+    img.onerror = () => { URL.revokeObjectURL(url); status("Could not open this image."); };
+    img.src = url;
+  }
+  uploadInput.addEventListener("change", e => loadFile(e.target.files[0]));
+  cameraInput.addEventListener("change", e => loadFile(e.target.files[0]));
 
-    previewImage.src = currentImageURL;
-}
-
-// Handle camera image
-cameraInput.addEventListener("change", function () {
-    displayImage(this.files[0]);
-});
-
-// Handle uploaded image
-uploadInput.addEventListener("change", function () {
-    displayImage(this.files[0]);
-});
-
-// Wait until OpenCV.js is ready
-function waitForOpenCV() {
-    return new Promise((resolve, reject) => {
-        let attempts = 0;
-
-        const timer = setInterval(() => {
-            attempts++;
-
-            if (window.cv && cv.Mat) {
-                clearInterval(timer);
-                resolve();
-            }
-
-            if (attempts > 300) {
-                clearInterval(timer);
-                reject(new Error("OpenCV failed to load."));
-            }
-        }, 100);
-    });
-}
-
-// Detect document boundaries
-
-detectBtn.addEventListener("click", async function () {
-
-    if (!previewImage.src || !previewImage.complete) {
-        return;
+  function orderPoints(points) {
+    const sums = points.map(p => p.x + p.y);
+    const diffs = points.map(p => p.x - p.y);
+    return [
+      points[sums.indexOf(Math.min(...sums))],
+      points[diffs.indexOf(Math.max(...diffs))],
+      points[sums.indexOf(Math.max(...sums))],
+      points[diffs.indexOf(Math.min(...diffs))]
+    ];
+  }
+  function cvAvailable() { return window.cv && window.cv.Mat && typeof window.cv.findContours === "function"; }
+  function detectDocument() {
+    if (!cvAvailable()) {
+      status("Edge detection library is still loading. Check your internet connection and try again.");
+      return;
     }
-
-    detectBtn.disabled = true;
-    detectionStatus.textContent = "Analyzing document edges...";
-
-    let source, gray, blurred, edges, adaptive;
-    let contours, hierarchy, kernel, closed;
-    let bestPolygon = null;
-
+    let src, gray, blurred, edges, contours, hierarchy, kernel;
     try {
-        await waitForOpenCV();
+      src = cv.imread(workCanvas);
+      gray = new cv.Mat();
+      blurred = new cv.Mat();
+      edges = new cv.Mat();
+      contours = new cv.MatVector();
+      hierarchy = new cv.Mat();
+      kernel = cv.Mat.ones(5, 5, cv.CV_8U);
+      cv.cvtColor(src, gray, cv.COLOR_RGBA2GRAY);
+      cv.GaussianBlur(gray, blurred, new cv.Size(5, 5), 0);
+      cv.Canny(blurred, edges, 50, 150);
+      cv.morphologyEx(edges, edges, cv.MORPH_CLOSE, kernel);
+      cv.findContours(edges, contours, hierarchy, cv.RETR_LIST, cv.CHAIN_APPROX_SIMPLE);
 
-        source = cv.imread(previewImage);
-
-        gray = new cv.Mat();
-        blurred = new cv.Mat();
-        edges = new cv.Mat();
-        adaptive = new cv.Mat();
-        closed = new cv.Mat();
-
-        contours = new cv.MatVector();
-        hierarchy = new cv.Mat();
-
-        kernel = cv.getStructuringElement(
-            cv.MORPH_RECT,
-            new cv.Size(5, 5)
-        );
-
-        // Convert image to grayscale
-        cv.cvtColor(source, gray, cv.COLOR_RGBA2GRAY);
-
-        // Reduce noise
-        cv.GaussianBlur(
-            gray,
-            blurred,
-            new cv.Size(5, 5),
-            0
-        );
-
-        // First edge detection method
-        cv.Canny(blurred, edges, 50, 150);
-
-        // Second edge detection method
-        cv.adaptiveThreshold(
-            blurred,
-            adaptive,
-            255,
-            cv.ADAPTIVE_THRESH_GAUSSIAN_C,
-            cv.THRESH_BINARY,
-            21,
-            10
-        );
-
-        // Close small gaps in document edges
-        cv.morphologyEx(
-            edges,
-            closed,
-            cv.MORPH_CLOSE,
-            kernel
-        );
-
-        // Try both edge maps
-        const maps = [closed, adaptive];
-
-        let largestArea = 0;
-
-        for (const edgeMap of maps) {
-
-            cv.findContours(
-                edgeMap,
-                contours,
-                hierarchy,
-                cv.RETR_LIST,
-                cv.CHAIN_APPROX_SIMPLE
-            );
-
-            for (let i = 0; i < contours.size(); i++) {
-
-                const contour = contours.get(i);
-                const perimeter = cv.arcLength(contour, true);
-
-                // Try different approximation levels
-                const epsilonValues = [0.015, 0.02, 0.03, 0.04];
-
-                for (const epsilon of epsilonValues) {
-
-                    const approx = new cv.Mat();
-
-                    cv.approxPolyDP(
-                        contour,
-                        approx,
-                        epsilon * perimeter,
-                        true
-                    );
-
-                    if (
-                        approx.rows === 4 &&
-                        cv.isContourConvex(approx)
-                    ) {
-
-                        const area = Math.abs(
-                            cv.contourArea(approx)
-                        );
-
-                        const areaRatio =
-                            area / (source.rows * source.cols);
-
-                        // Reject very small or nearly full-frame shapes
-                        if (
-                            areaRatio > 0.08 &&
-                            areaRatio < 0.98 &&
-                            area > largestArea
-                        ) {
-
-                            largestArea = area;
-
-                            if (bestPolygon) {
-                                bestPolygon.delete();
-                            }
-
-                            bestPolygon = approx;
-                        } else {
-                            approx.delete();
-                        }
-
-                    } else {
-                        approx.delete();
-                    }
-                }
-
-                contour.delete();
-            }
+      let best = null, bestArea = 0;
+      const imageArea = src.cols * src.rows;
+      for (let i = 0; i < contours.size(); i++) {
+        const contour = contours.get(i);
+        const peri = cv.arcLength(contour, true);
+        const approx = new cv.Mat();
+        cv.approxPolyDP(contour, approx, 0.02 * peri, true);
+        if (approx.rows === 4 && cv.isContourConvex(approx)) {
+          const area = Math.abs(cv.contourArea(approx));
+          if (area > bestArea && area > imageArea * 0.08 && area < imageArea * 0.995) {
+            const pts = [];
+            for (let j = 0; j < 4; j++) pts.push({x: approx.intPtr(j, 0)[0], y: approx.intPtr(j, 0)[1]});
+            best = orderPoints(pts);
+            bestArea = area;
+          }
         }
-
-        if (!bestPolygon) {
-
-            detectionStatus.textContent =
-                "Document boundary not found. Make sure the entire document is visible and try again.";
-        
-            return;
-        }
-        
-        // Check whether detected corners are too close to image edges
-        const marginX = source.cols * 0.015;
-        const marginY = source.rows * 0.015;
-        
-        let touchesImageEdge = false;
-        
-        for (let i = 0; i < 4; i++) {
-        
-            const x = bestPolygon.data32S[i * 2];
-            const y = bestPolygon.data32S[i * 2 + 1];
-        
-            if (
-                x < marginX ||
-                x > source.cols - marginX ||
-                y < marginY ||
-                y > source.rows - marginY
-            ) {
-                touchesImageEdge = true;
-                break;
-            }
-        }
-        
-        if (touchesImageEdge) {
-        
-            detectionStatus.textContent =
-                "Document may be cut off. Please retake the photo with all four corners visible.";
-        
-            return;
-        }
-
-        // Prepare preview canvas
-        detectCanvas.width = source.cols;
-        detectCanvas.height = source.rows;
-
-        const ctx = detectCanvas.getContext("2d");
-
-        ctx.drawImage(
-            previewImage,
-            0,
-            0,
-            source.cols,
-            source.rows
-        );
-
-        // Draw detected document boundary
+        approx.delete();
+        contour.delete();
+      }
+      if (!best) {
+        detectedCorners = null;
+        status("No clear four-sided document found. Try a sharper image with all four corners visible.");
+      } else {
+        detectedCorners = best;
+        const overlay = document.createElement("canvas");
+        overlay.width = workCanvas.width; overlay.height = workCanvas.height;
+        const ctx = overlay.getContext("2d");
+        ctx.drawImage(workCanvas, 0, 0);
+        ctx.strokeStyle = "#ef4444"; ctx.lineWidth = Math.max(3, overlay.width / 450);
+        ctx.fillStyle = "rgba(239,68,68,.10)";
         ctx.beginPath();
-
-        for (let i = 0; i < 4; i++) {
-
-            const x = bestPolygon.data32S[i * 2];
-            const y = bestPolygon.data32S[i * 2 + 1];
-
-            if (i === 0) {
-                ctx.moveTo(x, y);
-            } else {
-                ctx.lineTo(x, y);
-            }
-        }
-
-        ctx.closePath();
-
-        ctx.strokeStyle = "#ef4444";
-        ctx.lineWidth = Math.max(4, source.cols / 500);
-        ctx.stroke();
-
-        // Show result
-        previewImage.style.display = "none";
-        detectCanvas.style.display = "block";
-
-        detectionStatus.textContent =
-            "Document boundary detected. Check whether all four corners are correct.";
-
-    } catch (error) {
-
-        console.error(error);
-
-        detectionStatus.textContent =
-            "Detection failed. Please try another image.";
-
+        best.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y));
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        detectCanvas.width = overlay.width; detectCanvas.height = overlay.height;
+        detectCanvas.getContext("2d").drawImage(overlay, 0, 0);
+        showCanvas(detectCanvas);
+        status("Document boundary detected. Select Crop document to correct perspective.");
+      }
+      updateControls();
+    } catch (err) {
+      console.error(err);
+      status("Edge detection failed. Try another image.");
     } finally {
-
-        if (bestPolygon) bestPolygon.delete();
-
-        if (source) source.delete();
-        if (gray) gray.delete();
-        if (blurred) blurred.delete();
-        if (edges) edges.delete();
-        if (adaptive) adaptive.delete();
-        if (closed) closed.delete();
-        if (contours) contours.delete();
-        if (hierarchy) hierarchy.delete();
-        if (kernel) kernel.delete();
-
-        detectBtn.disabled = false;
+      [src, gray, blurred, edges, contours, hierarchy, kernel].forEach(m => { if (m && m.delete) m.delete(); });
     }
-});
+  }
+  detectBtn.addEventListener("click", detectDocument);
 
+  function distance(a,b) { return Math.hypot(a.x-b.x,a.y-b.y); }
+  function cropPerspective() {
+    if (!detectedCorners) return;
+    const [tl,tr,br,bl] = detectedCorners;
+    const width = Math.round(Math.max(distance(tl,tr), distance(bl,br)));
+    const height = Math.round(Math.max(distance(tl,bl), distance(tr,br)));
+    if (width < 20 || height < 20) { status("Detected boundary is too small. Try another image."); return; }
+    if (!cvAvailable()) { status("Image processing library is not ready."); return; }
+    let src, dst, srcPts, dstPts, transform;
+    try {
+      src = cv.imread(workCanvas);
+      dst = new cv.Mat();
+      srcPts = cv.matFromArray(4, 1, cv.CV_32FC2, [tl.x,tl.y,tr.x,tr.y,br.x,br.y,bl.x,bl.y]);
+      dstPts = cv.matFromArray(4, 1, cv.CV_32FC2, [0,0,width-1,0,width-1,height-1,0,height-1]);
+      transform = cv.getPerspectiveTransform(srcPts, dstPts);
+      cv.warpPerspective(src, dst, transform, new cv.Size(width,height), cv.INTER_CUBIC, cv.BORDER_REPLICATE);
+      const out = document.createElement("canvas");
+      out.width = width; out.height = height;
+      cv.imshow(out, dst);
+      detectedCorners = null;
+      setCurrentCanvas(out);
+      status("Document cropped and perspective corrected.");
+    } catch (err) {
+      console.error(err);
+      status("Cropping failed. Please run edge detection again.");
+    } finally {
+      [src,dst,srcPts,dstPts,transform].forEach(m => { if (m && m.delete) m.delete(); });
+    }
+  }
+  cropBtn.addEventListener("click", cropPerspective);
+
+  function applyFilter(mode) {
+    if (!currentCanvas) return;
+    activeFilter = mode;
+    const src = baseCanvas || currentCanvas;
+    const out = document.createElement("canvas");
+    out.width = src.width; out.height = src.height;
+    const ctx = out.getContext("2d", {willReadFrequently:true});
+    ctx.drawImage(src,0,0);
+    if (mode !== "original") {
+      const frame = ctx.getImageData(0,0,out.width,out.height);
+      const d = frame.data;
+      if (mode === "gray" || mode === "bw") {
+        for (let i=0;i<d.length;i+=4) {
+          const y = 0.299*d[i] + 0.587*d[i+1] + 0.114*d[i+2];
+          const v = mode === "bw" ? (y > 165 ? 255 : y < 115 ? 0 : (y-115)*5.1) : y;
+          d[i]=d[i+1]=d[i+2]=v;
+        }
+      } else if (mode === "color") {
+        for (let i=0;i<d.length;i+=4) {
+          const mean = (d[i]+d[i+1]+d[i+2])/3;
+          d[i] = Math.min(255, Math.max(0, (d[i]-mean)*1.12+mean+7));
+          d[i+1] = Math.min(255, Math.max(0, (d[i+1]-mean)*1.12+mean+7));
+          d[i+2] = Math.min(255, Math.max(0, (d[i+2]-mean)*1.12+mean+7));
+        }
+      }
+      ctx.putImageData(frame,0,0);
+    }
+    setCurrentCanvas(out, false);
+    document.querySelectorAll(".filter-button").forEach(b => b.classList.toggle("active", b.dataset.filter === mode));
+    status(mode === "original" ? "Original image restored." : `${mode === "bw" ? "Black and white" : mode === "gray" ? "Grayscale" : "Color enhancement"} applied.`);
+  }
+  document.querySelectorAll(".filter-button").forEach(btn => btn.addEventListener("click", () => applyFilter(btn.dataset.filter)));
+
+  function addCurrentPage() {
+    if (!currentCanvas) return;
+    const snapshot = document.createElement("canvas");
+    snapshot.width = currentCanvas.width; snapshot.height = currentCanvas.height;
+    snapshot.getContext("2d").drawImage(currentCanvas,0,0);
+    pages.push(snapshot);
+    pageIndex = pages.length - 1;
+    updateControls();
+    status(`Page ${pages.length} added to your PDF.`);
+  }
+  function displaySavedPage(index) {
+    if (index < 0 || index >= pages.length) return;
+    pageIndex = index;
+    setCurrentCanvas(pages[index]);
+    detectedCorners = null;
+    status(`Showing saved page ${index+1} of ${pages.length}.`);
+    updateControls();
+  }
+  addPageBtn.addEventListener("click", addCurrentPage);
+  prevPageBtn.addEventListener("click", () => displaySavedPage(pageIndex-1));
+  nextPageBtn.addEventListener("click", () => displaySavedPage(pageIndex+1));
+  removePageBtn.addEventListener("click", () => {
+    if (pageIndex < 0) return;
+    pages.splice(pageIndex,1);
+    if (!pages.length) pageIndex = -1;
+    else pageIndex = Math.min(pageIndex,pages.length-1);
+    updateControls();
+    if (pageIndex >= 0) displaySavedPage(pageIndex);
+    else { currentCanvas = null; previewImage.hidden = true; workCanvas.hidden = true; detectCanvas.hidden = true; emptyState.hidden = false; imageInfo.textContent = "No image selected"; updateControls(); }
+    status("Page removed.");
+  });
+
+  async function downloadPdf() {
+    if (!pages.length) return;
+    if (!window.PDFLib) { status("PDF library did not load. Connect to the internet and reload the page."); return; }
+    downloadPdfBtn.disabled = true;
+    downloadPdfBtn.textContent = "Creating PDF…";
+    try {
+      const pdf = await PDFLib.PDFDocument.create();
+      for (let i=0;i<pages.length;i++) {
+        const canvas = pages[i];
+        const blob = await new Promise(resolve => canvas.toBlob(resolve,"image/jpeg",0.92));
+        const bytes = new Uint8Array(await blob.arrayBuffer());
+        const image = await pdf.embedJpg(bytes);
+        const landscape = image.width > image.height;
+        const pageWidth = landscape ? 842 : 595;
+        const pageHeight = landscape ? 595 : 842;
+        const margin = 24;
+        const fit = Math.min((pageWidth - margin * 2) / image.width, (pageHeight - margin * 2) / image.height);
+        const drawWidth = image.width * fit;
+        const drawHeight = image.height * fit;
+        const page = pdf.addPage([pageWidth, pageHeight]);
+        page.drawImage(image, {
+          x: (pageWidth - drawWidth) / 2,
+          y: (pageHeight - drawHeight) / 2,
+          width: drawWidth,
+          height: drawHeight
+        });
+      }
+      const bytes = await pdf.save();
+      const blob = new Blob([bytes],{type:"application/pdf"});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href=url; a.download="ZafSnap_Document.pdf"; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),1500);
+      status(`PDF created successfully with ${pages.length} page(s).`);
+    } catch(err) {
+      console.error(err); status("PDF creation failed. Please try again.");
+    } finally {
+      downloadPdfBtn.textContent = "Download PDF";
+      downloadPdfBtn.disabled = pages.length === 0;
+    }
+  }
+  downloadPdfBtn.addEventListener("click",downloadPdf);
+
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./service-worker.js")
+        .then(() => console.log("ZafSnap service worker registered."))
+        .catch(err => console.error("Service worker registration failed:",err));
+    });
+  }
+
+  if (window.cv) {
+    const checkCv = () => {
+      if (cvAvailable()) { cvReady = true; console.log("OpenCV.js ready."); }
+      else setTimeout(checkCv,300);
+    };
+    checkCv();
+  } else {
+    window.addEventListener("load", () => {
+      const checkCv = () => {
+        if (cvAvailable()) { cvReady = true; console.log("OpenCV.js ready."); }
+        else setTimeout(checkCv,500);
+      };
+      checkCv();
+    });
+  }
+
+  updateControls();
+})();
