@@ -100,7 +100,19 @@ footer {
     .scan-options {
         flex-direction: column;
     }
+#previewImage {
+    display: none;
+    max-width: 100%;
+    max-height: 500px;
+    object-fit: contain;
+    border-radius: 5px;
+}
 
+.preview-box {
+    flex-direction: column;
+    overflow: hidden;
+}
+    
     .scan-options button {
         width: 100%;
     }
