@@ -122,3 +122,29 @@ footer {
         height: 400px;
     }
 }
+
+.detect-button {
+    background: #0f766e;
+    color: white;
+}
+
+.detect-button:disabled {
+    background: #94a3b8;
+    cursor: not-allowed;
+}
+
+#detectCanvas {
+    display: none;
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+}
+
+#detectionStatus {
+    margin-top: 10px;
+    text-align: center;
+    color: #475569;
+    font-size: 14px;
+}
