@@ -35,10 +35,19 @@
 
         </section>
 
+        <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden>
+
+        <input type="file" id="uploadInput" accept="image/*" hidden>
+
         <section class="preview">
             <h3>Document Preview</h3>
-            <div class="preview-box">
-                <p>Your scanned document will appear here.</p>
+
+            <div class="preview-box" id="previewBox">
+                <p id="previewMessage">
+                    Your scanned document will appear here.
+                </p>
+
+                <img id="previewImage" alt="Document preview">
             </div>
         </section>
 
@@ -47,6 +56,8 @@
     <footer>
         <p>© 2026 ZafSnap</p>
     </footer>
+
+    <script src="script.js"></script>
 
 </body>
 </html>
