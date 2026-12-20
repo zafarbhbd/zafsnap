@@ -82,6 +82,7 @@ function waitForOpenCV() {
 }
 
 // Detect document boundaries
+
 detectBtn.addEventListener("click", async function () {
 
     if (!previewImage.src || !previewImage.complete) {
@@ -89,10 +90,11 @@ detectBtn.addEventListener("click", async function () {
     }
 
     detectBtn.disabled = true;
-    detectionStatus.textContent = "Loading document detection...";
+    detectionStatus.textContent = "Analyzing document edges...";
 
-    let source, gray, blurred, edges;
-    let contours, hierarchy, kernel;
+    let source, gray, blurred, edges, adaptive;
+    let contours, hierarchy, kernel, closed;
+    let bestPolygon = null;
 
     try {
         await waitForOpenCV();
@@ -102,15 +104,21 @@ detectBtn.addEventListener("click", async function () {
         gray = new cv.Mat();
         blurred = new cv.Mat();
         edges = new cv.Mat();
+        adaptive = new cv.Mat();
+        closed = new cv.Mat();
 
         contours = new cv.MatVector();
         hierarchy = new cv.Mat();
-        kernel = cv.Mat.ones(3, 3, cv.CV_8U);
+
+        kernel = cv.getStructuringElement(
+            cv.MORPH_RECT,
+            new cv.Size(5, 5)
+        );
 
         // Convert image to grayscale
         cv.cvtColor(source, gray, cv.COLOR_RGBA2GRAY);
 
-        // Reduce image noise
+        // Reduce noise
         cv.GaussianBlur(
             gray,
             blurred,
@@ -118,75 +126,110 @@ detectBtn.addEventListener("click", async function () {
             0
         );
 
-        // Detect edges
-        cv.Canny(blurred, edges, 75, 200);
+        // First edge detection method
+        cv.Canny(blurred, edges, 50, 150);
 
-        // Connect nearby edges
-        cv.dilate(edges, edges, kernel);
-
-        // Find contours
-        cv.findContours(
-            edges,
-            contours,
-            hierarchy,
-            cv.RETR_LIST,
-            cv.CHAIN_APPROX_SIMPLE
+        // Second edge detection method
+        cv.adaptiveThreshold(
+            blurred,
+            adaptive,
+            255,
+            cv.ADAPTIVE_THRESH_GAUSSIAN_C,
+            cv.THRESH_BINARY,
+            21,
+            10
         );
 
-        let bestPolygon = null;
+        // Close small gaps in document edges
+        cv.morphologyEx(
+            edges,
+            closed,
+            cv.MORPH_CLOSE,
+            kernel
+        );
+
+        // Try both edge maps
+        const maps = [closed, adaptive];
+
         let largestArea = 0;
 
-        // Find the largest four-corner contour
-        for (let i = 0; i < contours.size(); i++) {
+        for (const edgeMap of maps) {
 
-            const contour = contours.get(i);
-            const perimeter = cv.arcLength(contour, true);
-            let approx = new cv.Mat();
-
-            cv.approxPolyDP(
-                contour,
-                approx,
-                0.02 * perimeter,
-                true
+            cv.findContours(
+                edgeMap,
+                contours,
+                hierarchy,
+                cv.RETR_LIST,
+                cv.CHAIN_APPROX_SIMPLE
             );
 
-            if (
-                approx.rows === 4 &&
-                cv.isContourConvex(approx)
-            ) {
-                const area = Math.abs(
-                    cv.contourArea(approx)
-                );
+            for (let i = 0; i < contours.size(); i++) {
 
-                if (area > largestArea) {
-                    largestArea = area;
+                const contour = contours.get(i);
+                const perimeter = cv.arcLength(contour, true);
 
-                    if (bestPolygon) {
-                        bestPolygon.delete();
+                // Try different approximation levels
+                const epsilonValues = [0.015, 0.02, 0.03, 0.04];
+
+                for (const epsilon of epsilonValues) {
+
+                    const approx = new cv.Mat();
+
+                    cv.approxPolyDP(
+                        contour,
+                        approx,
+                        epsilon * perimeter,
+                        true
+                    );
+
+                    if (
+                        approx.rows === 4 &&
+                        cv.isContourConvex(approx)
+                    ) {
+
+                        const area = Math.abs(
+                            cv.contourArea(approx)
+                        );
+
+                        const areaRatio =
+                            area / (source.rows * source.cols);
+
+                        // Reject very small or nearly full-frame shapes
+                        if (
+                            areaRatio > 0.08 &&
+                            areaRatio < 0.98 &&
+                            area > largestArea
+                        ) {
+
+                            largestArea = area;
+
+                            if (bestPolygon) {
+                                bestPolygon.delete();
+                            }
+
+                            bestPolygon = approx;
+                        } else {
+                            approx.delete();
+                        }
+
+                    } else {
+                        approx.delete();
                     }
-
-                    bestPolygon = approx;
-                    approx = null;
                 }
-            }
 
-            if (approx) {
-                approx.delete();
+                contour.delete();
             }
-
-            contour.delete();
         }
 
-        if (!bestPolygon || largestArea < source.rows * source.cols * 0.02) {
-            detectionStatus.textContent =
-                "No suitable document boundary found. Try another photo.";
+        if (!bestPolygon) {
 
-            if (bestPolygon) bestPolygon.delete();
+            detectionStatus.textContent =
+                "Document edges not detected. Try better lighting and keep all four corners visible.";
 
             return;
         }
 
-        // Draw original image on preview canvas
+        // Prepare preview canvas
         detectCanvas.width = source.cols;
         detectCanvas.height = source.rows;
 
@@ -196,14 +239,15 @@ detectBtn.addEventListener("click", async function () {
             previewImage,
             0,
             0,
-            detectCanvas.width,
-            detectCanvas.height
+            source.cols,
+            source.rows
         );
 
-        // Draw detected four corners
+        // Draw detected document boundary
         ctx.beginPath();
 
         for (let i = 0; i < 4; i++) {
+
             const x = bestPolygon.data32S[i * 2];
             const y = bestPolygon.data32S[i * 2 + 1];
 
@@ -215,30 +259,35 @@ detectBtn.addEventListener("click", async function () {
         }
 
         ctx.closePath();
+
         ctx.strokeStyle = "#ef4444";
         ctx.lineWidth = Math.max(4, source.cols / 500);
         ctx.stroke();
 
+        // Show result
         previewImage.style.display = "none";
         detectCanvas.style.display = "block";
 
         detectionStatus.textContent =
-            "Document boundary detected successfully.";
-
-        bestPolygon.delete();
+            "Document boundary detected. Check whether all four corners are correct.";
 
     } catch (error) {
+
         console.error(error);
 
         detectionStatus.textContent =
-            "Detection failed. Check your internet connection and try again.";
+            "Detection failed. Please try another image.";
 
     } finally {
+
+        if (bestPolygon) bestPolygon.delete();
 
         if (source) source.delete();
         if (gray) gray.delete();
         if (blurred) blurred.delete();
         if (edges) edges.delete();
+        if (adaptive) adaptive.delete();
+        if (closed) closed.delete();
         if (contours) contours.delete();
         if (hierarchy) hierarchy.delete();
         if (kernel) kernel.delete();
@@ -246,3 +295,4 @@ detectBtn.addEventListener("click", async function () {
         detectBtn.disabled = false;
     }
 });
+
