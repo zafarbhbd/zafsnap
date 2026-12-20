@@ -25,9 +25,13 @@
             <button class="scan-button" id="cameraBtn">
                 Open Camera
             </button>
-
+        
             <button class="upload-button" id="uploadBtn">
                 Upload Image
+            </button>
+        
+            <button class="detect-button" id="detectBtn" disabled>
+                Detect Document
             </button>
         </section>
 
@@ -55,6 +59,8 @@
                 </p>
 
                 <img id="previewImage" alt="Document preview">
+                <canvas id="detectCanvas"></canvas>
+                <p id="detectionStatus"></p>
             </div>
         </section>
     </main>
@@ -63,6 +69,7 @@
         <p>© 2026 ZafSnap</p>
     </footer>
 
+    <script async src="https://docs.opencv.org/4.x/opencv.js"></script>
     <script src="script.js"></script>
 </body>
 </html>
