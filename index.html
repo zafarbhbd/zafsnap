@@ -1,10 +1,11 @@
+
 <!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#155eef">
-  <meta name="description" content="ZafSnap is a simple document scanner that runs in your browser.">
+  <meta name="description" content="ZafSnap document scanner with local image processing.">
   <title>ZafSnap | Document Scanner</title>
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" href="./icons/icon-192.png" type="image/png">
@@ -12,7 +13,9 @@
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="./" aria-label="ZafSnap home"><span class="brand-mark">Z</span><span>ZafSnap</span></a>
+    <a class="brand" href="./" aria-label="ZafSnap home">
+      <span class="brand-mark">Z</span><span>ZafSnap</span>
+    </a>
     <span class="local-tag">Private · On-device processing</span>
   </header>
 
@@ -25,7 +28,8 @@
 
     <section class="panel">
       <div class="toolbar primary-tools">
-        <label class="button primary" for="uploadInput">Upload image</label>
+        <button id="openLiveCamera" class="button primary">Open live camera</button>
+        <label class="button secondary" for="uploadInput">Upload image</label>
         <label class="button secondary" for="cameraInput">Take a picture</label>
         <input id="uploadInput" type="file" accept="image/*">
         <input id="cameraInput" type="file" accept="image/*" capture="environment">
@@ -43,7 +47,7 @@
             <div id="emptyState" class="empty-state">
               <div class="empty-icon">▧</div>
               <strong>Your document will appear here</strong>
-              <span>Use Upload image or Take a picture to begin.</span>
+              <span>Use the camera or upload an image to begin.</span>
             </div>
             <img id="previewImage" alt="Selected document preview" hidden>
             <canvas id="workCanvas" hidden></canvas>
@@ -61,6 +65,7 @@
             <button class="filter-button" data-filter="gray">Grayscale</button>
             <button class="filter-button" data-filter="bw">Black &amp; white</button>
           </div>
+
           <div class="side-divider"></div>
           <h2>PDF pages</h2>
           <div class="page-count" id="pageCount">0 pages added</div>
@@ -78,15 +83,39 @@
     </section>
 
     <section class="notice">
-      <strong>Privacy:</strong> Your images are processed in this browser. ZafSnap does not upload them to a server.
-      Camera capture depends on your browser and device permissions.
+      <strong>Privacy:</strong> Your images are processed in this browser.
+      Camera access requires your permission.
     </section>
   </main>
 
   <footer>© <span id="year"></span> ZafSnap · Built for straightforward document scanning</footer>
 
+  <!-- Live camera window -->
+  <div id="cameraModal" class="camera-modal" hidden>
+    <div class="camera-dialog">
+      <div class="camera-header">
+        <strong>Live document scanner</strong>
+        <button id="closeCamera" class="camera-close" aria-label="Close camera">×</button>
+      </div>
+
+      <div class="camera-view">
+        <video id="cameraVideo" autoplay playsinline muted></video>
+        <div class="camera-guide"></div>
+      </div>
+
+      <p id="cameraStatus" class="camera-status">Starting camera...</p>
+
+      <div class="camera-controls">
+        <button id="switchCamera" class="button secondary">Switch camera</button>
+        <button id="flashCamera" class="button secondary">Flash off</button>
+        <button id="capturePhoto" class="button primary">Capture</button>
+      </div>
+    </div>
+  </div>
+
   <script async src="https://docs.opencv.org/4.x/opencv.js"></script>
   <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
   <script src="./script.js"></script>
+  <script src="./camera.js"></script>
 </body>
 </html>
