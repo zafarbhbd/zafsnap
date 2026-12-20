@@ -1,3 +1,4 @@
+
 const cameraBtn = document.getElementById("cameraBtn");
 const uploadBtn = document.getElementById("uploadBtn");
 
@@ -6,6 +7,8 @@ const uploadInput = document.getElementById("uploadInput");
 
 const previewImage = document.getElementById("previewImage");
 const previewMessage = document.getElementById("previewMessage");
+
+let currentImageURL = null;
 
 // Open camera
 cameraBtn.addEventListener("click", function () {
@@ -19,7 +22,6 @@ uploadBtn.addEventListener("click", function () {
 
 // Display selected image
 function displayImage(file) {
-
     if (!file) {
         return;
     }
@@ -29,20 +31,24 @@ function displayImage(file) {
         return;
     }
 
-    const imageURL = URL.createObjectURL(file);
+    // Release the previous image URL
+    if (currentImageURL) {
+        URL.revokeObjectURL(currentImageURL);
+    }
 
-    previewImage.src = imageURL;
+    currentImageURL = URL.createObjectURL(file);
+
+    previewImage.src = currentImageURL;
     previewImage.style.display = "block";
-
     previewMessage.style.display = "none";
 }
 
-// Camera image selection
+// Handle camera image
 cameraInput.addEventListener("change", function () {
     displayImage(this.files[0]);
 });
 
-// Uploaded image selection
+// Handle uploaded image
 uploadInput.addEventListener("change", function () {
     displayImage(this.files[0]);
 });
