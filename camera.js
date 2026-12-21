@@ -1,5 +1,5 @@
 window.ZafSnapCamera=(()=>{
-  let stream=null,video,edge,ctx,timer=null,facing='environment',auto=true,flash=false,last=null,stable=0,points=null;
+  let stream=null,video,edge,ctx,timer=null,facing='environment',auto=false,flash=false,last=null,stable=0,points=null;
   const $=id=>document.getElementById(id);
   const setModeUI=()=>{
     $('autoMode').classList.toggle('active',auto);

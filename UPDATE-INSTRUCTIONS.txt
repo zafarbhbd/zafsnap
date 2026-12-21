@@ -1,0 +1,40 @@
+ZAFSNAP UPDATE PACKAGE
+
+Replace these files in the existing zafsnap-final folder on the main branch:
+- index.html
+- style.css
+- camera.js
+- app.js
+- drive.js
+- service-worker.js
+- manifest.json
+- icons/icon-192.png
+- icons/icon-512.png
+
+Do not delete or replace other project files. This update retains the existing cropper, PDF tools, OCR, markup, library, and other modules.
+
+MANUAL / AUTO CAMERA
+Manual is the default camera mode. Auto capture remains available from the camera controls.
+
+GOOGLE DRIVE SETUP (ONE-TIME OWNER CONFIGURATION)
+Google requires an OAuth Web Client ID. ZafSnap cannot automatically create this ID for your Google Cloud project.
+1. Open https://console.cloud.google.com/ and create or select a Google Cloud project.
+2. Enable the Google Drive API.
+3. Configure the Google Auth Platform consent screen. While in Testing, add the Google account you will use as a test user.
+4. Create an OAuth Client ID of type Web application.
+5. Add this Authorized JavaScript origin: https://zafarbhbd.github.io
+6. Copy the OAuth Client ID.
+7. Open ZafSnap > Google Drive, paste the Client ID, and select Continue with Google.
+8. Choose your Google account, approve the requested permissions, select a Drive folder, and upload.
+
+The app requests account email and Drive file creation plus read-only Drive metadata access so it can list folder names for the folder selector. Access tokens are held in memory and are not stored by ZafSnap. The Client ID is saved in this browser for convenience. Uploads happen only when you press Upload current document.
+
+SHARING
+- More sharing options uses the device/browser share sheet and can share the generated PDF when file sharing is supported.
+- WhatsApp uses the same share sheet on supported phones. If file sharing is unavailable, ZafSnap downloads the PDF and opens WhatsApp so you can attach it.
+- Facebook's web share interface does not accept a local PDF file directly. The Facebook option shares the ZafSnap page link; download the PDF separately to attach it to a Facebook post or message.
+
+After uploading files to GitHub Pages, allow the site to reload. If an older version remains visible, close the installed app/browser tab and reopen it so the service worker can activate the new cache.
+
+VALIDATION
+JavaScript syntax checks, manifest JSON parsing, image dimensions, and ZIP integrity were checked. Real Google OAuth approval and physical Android/iOS sharing cannot be completed from this build environment. Google Drive requires the OAuth setup above.
