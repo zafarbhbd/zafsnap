@@ -21,12 +21,12 @@ window.ZafSnapCropper = (() => {
     ctx.moveTo(points[0].x, points[0].y);
     for (let i = 1; i < 4; i++) ctx.lineTo(points[i].x, points[i].y);
     ctx.closePath(); ctx.fill('evenodd');
-    ctx.strokeStyle = '#25e59a'; ctx.lineWidth = Math.max(3, image.width / 500);
+    ctx.strokeStyle = '#00ff9d'; ctx.lineWidth = Math.max(7, image.width / 220); ctx.shadowColor = '#071a12'; ctx.shadowBlur = Math.max(5, image.width / 300);
     ctx.beginPath(); points.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.closePath(); ctx.stroke();
     points.forEach((p, i) => {
-      ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(13, image.width / 65), 0, Math.PI * 2);
-      ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = Math.max(3, image.width / 500); ctx.strokeStyle = '#087b52'; ctx.stroke();
-      ctx.fillStyle = '#087b52'; ctx.font = `bold ${Math.max(15, image.width / 55)}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(i + 1), p.x, p.y);
+      ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(22, image.width / 42), 0, Math.PI * 2);
+      ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = Math.max(6, image.width / 260); ctx.strokeStyle = '#006b45'; ctx.stroke();
+      ctx.fillStyle = '#006b45'; ctx.font = `bold ${Math.max(19, image.width / 48)}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(i + 1), p.x, p.y);
     });
     ctx.restore();
   }
