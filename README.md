@@ -11,7 +11,8 @@ A local-first document scanner PWA for GitHub Pages.
 
 ## Included
 - Live camera capture, front/rear switching, torch where supported, automatic document-edge detection and capture.
-- Image import, filters, brightness/contrast, rotation, multipage workflow.
+- Manual four-corner crop editor after every camera capture and image import, automatic edge detection, draggable corners, reset, and perspective correction. Original capture is retained so you can adjust the crop again.
+- Image filters, brightness/contrast, rotation, multipage workflow.
 - Local IndexedDB document library.
 - PDF creation, merge and page-range split.
 - English/Bengali OCR with editable text export.
@@ -20,7 +21,7 @@ A local-first document scanner PWA for GitHub Pages.
 - PWA shell caching and offline access to previously cached application files.
 
 ## Important limitations
-- Camera edge detection depends on OpenCV.js loading successfully and on adequate lighting, contrast and a visible document boundary. Keep all four document corners inside the camera frame. This build does not include a draggable four-corner correction interface.
+- Automatic crop detection and perspective correction depend on OpenCV.js loading successfully. If automatic detection cannot find the page, the crop editor opens with the full image and you can position all four corners manually. Keep the complete document inside the camera frame; cropping cannot restore content that was outside the photo.
 - Browser camera access requires HTTPS and permission. Torch support depends on the phone and browser.
 - OCR language data and external libraries require an internet connection on first use.
 - Google Drive requires a Google Cloud project, enabled Drive API, an OAuth web client ID, and the exact GitHub Pages origin in the authorized JavaScript origins. No client secret belongs in this app. Upload is manual and requires consent.
