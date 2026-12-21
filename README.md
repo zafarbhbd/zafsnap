@@ -1,23 +1,32 @@
 # ZafSnap
 
-A browser-based document scanner hosted as a static site on GitHub Pages.
+A local-first document scanner PWA for GitHub Pages.
 
-## Features
-- Capture a photo or upload an image
-- Detect a four-sided document boundary with OpenCV.js
-- Perspective correction and crop
-- Original, color, grayscale and black-and-white output styles
-- Add, navigate and remove PDF pages
-- Export multipage PDF in the browser
-- Installable PWA with a basic offline app shell
+## Publish
+1. Download and extract `ZafSnap_Complete_GitHub_Package.zip`.
+2. Open your `zafsnap` repository on GitHub and select the `main` branch.
+3. Upload the contents of this folder, not the enclosing folder. Keep the `icons` folder.
+4. Commit the changes. Wait for GitHub Pages to finish publishing, then open https://zafarbhbd.github.io/zafsnap/.
+5. On Android Chrome, open the site menu and choose **Install app** or **Add to Home screen**.
 
-## Publish on GitHub Pages
-1. Upload the contents of this folder to the root of the `main` branch.
-2. In **Settings → Pages**, select **Deploy from a branch**, branch `main`, folder `/(root)`.
-3. Open `https://YOUR-USERNAME.github.io/zafsnap/` over HTTPS.
+## Included
+- Live camera capture, front/rear switching, torch where supported, automatic document-edge detection and capture.
+- Image import, filters, brightness/contrast, rotation, multipage workflow.
+- Local IndexedDB document library.
+- PDF creation, merge and page-range split.
+- English/Bengali OCR with editable text export.
+- Pen, highlighter, signature drawing, text, shapes and watermark.
+- Optional Google Drive upload using Google Identity Services and the `drive.file` scope.
+- PWA shell caching and offline access to previously cached application files.
 
-## Notes
-- OpenCV.js and PDF-lib are loaded from public CDNs. The app interface is cached for offline use, but first-time library loading and PDF export may require internet access.
-- Document detection works best when all four document edges are visible, with good contrast and limited glare. It cannot reconstruct corners outside the captured image.
-- Scanned pages are kept in browser memory until the tab is closed or refreshed. Download the PDF before leaving the page.
-- Images are processed locally in the browser; this project does not send document images to a server.
+## Important limitations
+- Camera edge detection depends on OpenCV.js loading successfully and on adequate lighting, contrast and a visible document boundary. Keep all four document corners inside the camera frame. This build does not include a draggable four-corner correction interface.
+- Browser camera access requires HTTPS and permission. Torch support depends on the phone and browser.
+- OCR language data and external libraries require an internet connection on first use.
+- Google Drive requires a Google Cloud project, enabled Drive API, an OAuth web client ID, and the exact GitHub Pages origin in the authorized JavaScript origins. No client secret belongs in this app. Upload is manual and requires consent.
+- Files are stored in the browser's local IndexedDB. Clearing site data can remove them. Export important documents regularly.
+- PDF merge/split and image-to-PDF export use PDF-Lib. PDF split accepts page ranges such as `1-3,5`.
+- The app uses CDN dependencies. Previously cached dependencies may work offline; a first visit needs internet.
+
+## Privacy
+Scanning, image enhancement, document storage and markup run in your browser. The app does not send scans to a server. Google Drive receives a file only after you connect and explicitly upload it.

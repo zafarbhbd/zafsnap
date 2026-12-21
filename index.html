@@ -1,121 +1,33 @@
-
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#155eef">
-  <meta name="description" content="ZafSnap document scanner with local image processing.">
-  <title>ZafSnap | Document Scanner</title>
-  <link rel="manifest" href="./manifest.json">
-  <link rel="icon" href="./icons/icon-192.png" type="image/png">
-  <link rel="stylesheet" href="./style.css">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#10243a"><meta name="description" content="ZafSnap document scanner. Scan, enhance, organize, OCR and export documents locally.">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icons/icon-192.png"><link rel="stylesheet" href="style.css">
+<title>ZafSnap | Document Scanner</title>
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="./" aria-label="ZafSnap home">
-      <span class="brand-mark">Z</span><span>ZafSnap</span>
-    </a>
-    <span class="local-tag">Private · On-device processing</span>
-  </header>
-
-  <main class="app">
-    <section class="intro">
-      <p class="eyebrow">DOCUMENT SCANNER</p>
-      <h1>Scan documents clearly.</h1>
-      <p>Capture or upload a page, adjust it, then save one or more pages as a PDF.</p>
-    </section>
-
-    <section class="panel">
-      <div class="toolbar primary-tools">
-        <button id="openLiveCamera" class="button primary">Open live camera</button>
-        <label class="button secondary" for="uploadInput">Upload image</label>
-        <label class="button secondary" for="cameraInput">Take a picture</label>
-        <input id="uploadInput" type="file" accept="image/*">
-        <input id="cameraInput" type="file" accept="image/*" capture="environment">
-        <button id="detectBtn" class="button secondary" disabled>Detect edges</button>
-        <button id="cropBtn" class="button secondary" disabled>Crop document</button>
-      </div>
-
-      <div class="workspace">
-        <div class="preview-area">
-          <div class="preview-heading">
-            <h2>Current page</h2>
-            <span id="imageInfo">No image selected</span>
-          </div>
-          <div id="previewBox" class="preview-box">
-            <div id="emptyState" class="empty-state">
-              <div class="empty-icon">▧</div>
-              <strong>Your document will appear here</strong>
-              <span>Use the camera or upload an image to begin.</span>
-            </div>
-            <img id="previewImage" alt="Selected document preview" hidden>
-            <canvas id="workCanvas" hidden></canvas>
-            <canvas id="detectCanvas" hidden></canvas>
-          </div>
-          <p id="status" class="status" role="status" aria-live="polite">Ready.</p>
-        </div>
-
-        <aside class="side-panel">
-          <h2>Adjust page</h2>
-          <p class="side-copy">Apply an output style to the current page.</p>
-          <div class="filter-list">
-            <button class="filter-button active" data-filter="original">Original</button>
-            <button class="filter-button" data-filter="color">Color enhance</button>
-            <button class="filter-button" data-filter="gray">Grayscale</button>
-            <button class="filter-button" data-filter="bw">Black &amp; white</button>
-          </div>
-
-          <div class="side-divider"></div>
-          <h2>PDF pages</h2>
-          <div class="page-count" id="pageCount">0 pages added</div>
-          <div class="page-nav">
-            <button id="prevPageBtn" class="button secondary small" disabled>Previous</button>
-            <button id="nextPageBtn" class="button secondary small" disabled>Next</button>
-          </div>
-          <div class="page-actions">
-            <button id="addPageBtn" class="button secondary" disabled>Add current page</button>
-            <button id="removePageBtn" class="button danger-outline" disabled>Remove page</button>
-          </div>
-          <button id="downloadPdfBtn" class="button success full" disabled>Download PDF</button>
-        </aside>
-      </div>
-    </section>
-
-    <section class="notice">
-      <strong>Privacy:</strong> Your images are processed in this browser.
-      Camera access requires your permission.
-    </section>
-  </main>
-
-  <footer>© <span id="year"></span> ZafSnap · Built for straightforward document scanning</footer>
-
-  <!-- Live camera window -->
-  <div id="cameraModal" class="camera-modal" hidden>
-    <div class="camera-dialog">
-      <div class="camera-header">
-        <strong>Live document scanner</strong>
-        <button id="closeCamera" class="camera-close" aria-label="Close camera">×</button>
-      </div>
-
-      <div class="camera-view">
-        <video id="cameraVideo" autoplay playsinline muted></video>
-        <div class="camera-guide"></div>
-      </div>
-
-      <p id="cameraStatus" class="camera-status">Starting camera...</p>
-
-      <div class="camera-controls">
-        <button id="switchCamera" class="button secondary">Switch camera</button>
-        <button id="flashCamera" class="button secondary">Flash off</button>
-        <button id="capturePhoto" class="button primary">Capture</button>
-      </div>
-    </div>
-  </div>
-
-  <script async src="https://docs.opencv.org/4.x/opencv.js"></script>
-  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
-  <script src="./script.js"></script>
-  <script src="./camera.js"></script>
-</body>
-</html>
+<header class="topbar"><a class="brand" href="#"><span class="brandmark">Z</span><span>ZafSnap</span></a><span id="connection" class="status">Ready</span><button id="installBtn" class="ghost hidden">Install app</button></header>
+<main class="shell">
+<section class="hero"><div><p class="eyebrow">DOCUMENT WORKSPACE</p><h1>Scan. Enhance. Organize.</h1><p class="sub">Your documents stay on this device unless you choose to export or upload them.</p></div><div class="hero-actions"><button id="startCamera" class="primary">Open camera</button><label class="button secondary" for="fileInput">Import images</label><input id="fileInput" type="file" accept="image/*" multiple hidden></div></section>
+<section class="workspace">
+<div class="panel editor"><div class="panel-head"><div><h2>Document editor</h2><p id="pageInfo">No page selected</p></div><div class="head-actions"><button id="saveDoc" class="secondary" disabled>Save to library</button><button id="exportPdf" class="primary" disabled>Export PDF</button></div></div>
+<div class="canvas-wrap" id="canvasWrap"><div id="emptyState" class="empty"><div class="empty-icon">▤</div><h3>Your scan appears here</h3><p>Capture a page or import an image to begin.</p></div><canvas id="pageCanvas"></canvas></div>
+<div class="toolbar"><label>Filter<select id="filter"><option value="original">Original</option><option value="magic">Magic Color</option><option value="gray">Grayscale</option><option value="bw">Black & white</option></select></label><label>Brightness<input id="brightness" type="range" min="-60" max="60" value="0"></label><label>Contrast<input id="contrast" type="range" min="-60" max="60" value="0"></label><button id="rotatePage" class="secondary" disabled>Rotate</button><button id="deletePage" class="danger" disabled>Delete page</button></div>
+<div class="thumbs" id="thumbnails"></div>
+</div>
+<aside class="sidecol">
+<section class="panel"><div class="panel-head"><h2>My documents</h2><button id="refreshLibrary" class="ghost">Refresh</button></div><div id="libraryList" class="library-list"><p class="muted">No saved documents yet.</p></div></section>
+<section class="panel tools-panel"><h2>Document tools</h2><div class="tool-grid"><button id="runOcr" class="tool" disabled><b>OCR</b><small>Extract text</small></button><button id="openMarkup" class="tool" disabled><b>Markup</b><small>Sign and annotate</small></button><button id="mergePdf" class="tool"><b>Merge PDFs</b><small>Combine files</small></button><button id="splitPdf" class="tool"><b>Split PDF</b><small>Export page range</small></button><button id="downloadText" class="tool" disabled><b>Save text</b><small>Download OCR</small></button><button id="driveSettings" class="tool"><b>Google Drive</b><small>Optional backup</small></button></div><p id="ocrStatus" class="muted tiny">OCR supports English and Bengali. First use requires internet access to load language data.</p></section>
+</aside></section>
+</main>
+<div id="cameraModal" class="modal hidden"><div class="modal-card camera-card"><div class="modal-head"><div><h2>Camera scanner</h2><p>Keep the full document inside the frame.</p></div><button class="iconbtn" data-close="cameraModal">✕</button></div><div class="video-stage"><video id="cameraVideo" autoplay playsinline muted></video><canvas id="edgeCanvas"></canvas><div class="camera-hint" id="cameraHint">Looking for document edges…</div></div><div class="camera-controls"><button id="switchCamera" class="secondary">Switch camera</button><button id="flashToggle" class="secondary">Flash off</button><button id="autoToggle" class="secondary active">Auto capture on</button><button id="capture" class="primary capture">Capture</button></div><p id="cameraMessage" class="muted tiny">Allow camera access when prompted.</p></div></div>
+<div id="markupModal" class="modal hidden"><div class="modal-card"><div class="modal-head"><div><h2>Signatures and annotations</h2><p>Draw, add text, shapes or a watermark.</p></div><button class="iconbtn" data-close="markupModal">✕</button></div><div class="markup-toolbar"><button data-tool="pen" class="secondary active">Pen</button><button data-tool="highlighter" class="secondary">Highlighter</button><button data-tool="signature" class="secondary">Signature</button><button data-tool="text" class="secondary">Text</button><button data-tool="rect" class="secondary">Rectangle</button><button data-tool="ellipse" class="secondary">Ellipse</button><button data-tool="arrow" class="secondary">Arrow</button><label>Color<input id="markColor" type="color" value="#d21f35"></label><label>Size<input id="markSize" type="range" min="1" max="24" value="4"></label><button id="watermark" class="secondary">Watermark</button></div><div class="markup-stage"><canvas id="markupCanvas"></canvas></div><div class="modal-actions"><button id="clearMarks" class="secondary">Clear marks</button><button id="applyMarks" class="primary">Apply to page</button></div></div></div>
+<div id="driveModal" class="modal hidden"><div class="modal-card narrow"><div class="modal-head"><h2>Google Drive backup</h2><button class="iconbtn" data-close="driveModal">✕</button></div><p class="muted">Drive upload is optional. ZafSnap never uploads scans automatically.</p><label class="field">Google OAuth Web Client ID<input id="googleClientId" placeholder="Your Google OAuth client ID"></label><div class="modal-actions"><button id="connectDrive" class="primary">Connect Google Drive</button><button id="uploadDrive" class="secondary" disabled>Upload current document</button></div><p id="driveStatus" class="tiny muted">Configure an OAuth client for your GitHub Pages origin before connecting.</p></div></div>
+<div id="textModal" class="modal hidden"><div class="modal-card"><div class="modal-head"><h2>Extracted text</h2><button class="iconbtn" data-close="textModal">✕</button></div><textarea id="ocrText" rows="14" placeholder="Recognized text will appear here..."></textarea><div class="modal-actions"><label>Language<select id="ocrLang"><option value="eng+ben">English + Bengali</option><option value="eng">English</option><option value="ben">Bengali</option></select></label><button id="copyOcr" class="secondary">Copy text</button><button id="saveOcr" class="primary">Download TXT</button></div></div></div>
+<input id="pdfInput" type="file" accept="application/pdf" multiple hidden>
+<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<script src="https://docs.opencv.org/4.x/opencv.js" async></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="pdf-tools.js"></script><script src="library.js"></script><script src="ocr.js"></script><script src="markup.js"></script><script src="drive.js"></script><script src="camera.js"></script><script src="app.js"></script>
+</body></html>
